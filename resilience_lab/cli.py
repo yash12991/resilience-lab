@@ -20,7 +20,11 @@ def main() -> None:
     path = args.file or args.exercise or args.evaluate
     if path:
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            try:
+                data = json.loads(text)
+            except RecursionError:
+                parser.exit(2, "error: JSON is nested too deeply\n")
             if args.evaluate:
                 report = evaluate(data)
             elif args.exercise:
