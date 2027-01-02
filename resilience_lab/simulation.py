@@ -72,3 +72,26 @@ def build_report(observation: Observation, scenario: str | None = None) -> dict[
         "diagnosis": asdict(diagnose(observation)),
         "actions_executed": [],
     }
+
+
+def format_report(report: dict[str, Any]) -> str:
+    """Render an incident report as a deterministic, human-readable summary."""
+    observation = report["observation"]
+    diagnosis = report["diagnosis"]
+    scenario = report["scenario"] if report["scenario"] is not None else "none"
+    evidence = "; ".join(diagnosis["evidence"]) if diagnosis["evidence"] else "none"
+    actions = ", ".join(report["actions_executed"]) if report["actions_executed"] else "none"
+    return "\n".join([
+        f"Mode: {report['mode']}",
+        f"Scenario: {scenario}",
+        f"Service: {observation['service']}",
+        (
+            f"Observation: restarts={observation['restart_count']}, "
+            f"cpu={observation['cpu_percent']}%, "
+            f"memory={observation['memory_percent']}%"
+        ),
+        f"Hypothesis: {diagnosis['hypothesis']}",
+        f"Evidence: {evidence}",
+        f"Recommendation (advisory): {diagnosis['recommended_action']}",
+        f"Actions executed: {actions}",
+    ])

@@ -97,6 +97,14 @@ class CliErrorTests(unittest.TestCase):
                 args = [first, INPUTS[first], second, INPUTS[second]]
                 self.assert_cli_error(args, first, second, "not allowed")
 
+    def test_text_format_rejected_for_unsupported_modes(self):
+        for option in ("--exercise", "--evaluate"):
+            with self.subTest(option=option):
+                self.assert_cli_error(
+                    [option, FILE_INPUTS[option], "--format", "text"],
+                    "--format text",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
