@@ -46,6 +46,23 @@ Built-in scenarios: `healthy`, `process-restarts`, `high-cpu`, and `high-memory`
 
 The report also includes the input observation, `mode`, `scenario` and an empty `actions_executed` list. A file-based report uses a null scenario. Recommendations are advisory only; no actions are executed. Rules prioritize memory, then restarts, then CPU. These thresholds are illustrative, not validated root-cause analysis.
 
+Pass `--format text` with `--scenario` or `--file` for a concise, deterministic human-readable report instead of the default JSON output:
+
+```sh
+python3 -m resilience_lab.cli --scenario high-cpu --format text
+```
+
+```text
+Mode: simulation
+Scenario: high-cpu
+Service: checkout
+Observation: restarts=0, cpu=95%, memory=45%
+Hypothesis: high CPU usage
+Evidence: CPU at or above 90%
+Recommendation (advisory): investigate CPU usage
+Actions executed: none
+```
+
 ### Compare synthetic observations
 
 Run these from the repository root. Each incident changes just one signal from the healthy baseline, so you can see what changes `diagnosis.hypothesis`:
