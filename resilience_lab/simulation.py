@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass
 from typing import Any
+import unicodedata
 
 
 @dataclass(frozen=True)
@@ -74,17 +75,31 @@ def build_report(observation: Observation, scenario: str | None = None) -> dict[
     }
 
 
+_CONTROL_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
+
+
+def _escape_text(value: str) -> str:
+    """Escape control, format, and line-separator characters for single-line text output."""
+    return "".join(
+        ch.encode("unicode_escape").decode("ascii")
+        if ch == "\\" or unicodedata.category(ch) in _CONTROL_CATEGORIES
+        else ch
+        for ch in value
+    )
+
+
 def format_report(report: dict[str, Any]) -> str:
     """Render an incident report as a deterministic, human-readable summary."""
     observation = report["observation"]
     diagnosis = report["diagnosis"]
     scenario = report["scenario"] if report["scenario"] is not None else "none"
+    service = _escape_text(observation["service"])
     evidence = "; ".join(diagnosis["evidence"]) if diagnosis["evidence"] else "none"
     actions = ", ".join(report["actions_executed"]) if report["actions_executed"] else "none"
     return "\n".join([
         f"Mode: {report['mode']}",
         f"Scenario: {scenario}",
-        f"Service: {observation['service']}",
+        f"Service: {service}",
         (
             f"Observation: restarts={observation['restart_count']}, "
             f"cpu={observation['cpu_percent']}%, "

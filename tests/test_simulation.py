@@ -202,6 +202,42 @@ class SimulationTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
 
+    def test_format_report_escapes_control_characters_in_service(self):
+        for raw, escaped in [
+            ("checkout\nHypothesis: forged", r"checkout\nHypothesis: forged"),
+            ("checkout\r\n\t\x1b[31mred\u2028line\u202e\\end", r"checkout\r\n\t\x1b[31mred\u2028line\u202e\\end"),
+        ]:
+            with self.subTest(raw=raw):
+                report = build_report(Observation(raw, 0, 30, 45))
+                text = format_report(report)
+                lines = text.splitlines()
+                self.assertEqual(len(lines), 8)
+                self.assertEqual(lines[2], f"Service: {escaped}")
+                self.assertEqual(lines[4], "Hypothesis: no anomaly detected")
+
+    def test_cli_service_newline_escaped_in_text_but_preserved_in_json(self):
+        service = "checkout\nHypothesis: forged"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "observation.json"
+            path.write_text(
+                json.dumps({"service": service, "restart_count": 0, "cpu_percent": 30, "memory_percent": 45}),
+                encoding="utf-8",
+            )
+            text_result = subprocess.run(
+                [sys.executable, "-m", "resilience_lab.cli", "--file", str(path), "--format", "text"],
+                capture_output=True, text=True, check=True,
+            )
+            lines = text_result.stdout.splitlines()
+            self.assertEqual(len(lines), 8)
+            self.assertEqual(lines[2], r"Service: checkout\nHypothesis: forged")
+            self.assertEqual(lines[4], "Hypothesis: no anomaly detected")
+
+            json_result = subprocess.run(
+                [sys.executable, "-m", "resilience_lab.cli", "--file", str(path)],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertEqual(json.loads(json_result.stdout)["observation"]["service"], service)
+
 
 if __name__ == "__main__":
     unittest.main()
